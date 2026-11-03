@@ -281,8 +281,12 @@ function doWriteThread($username, $category, $title, $body)
         $stmt = $pdo->prepare($query);
         $result = $stmt->execute([$username, $category, $title, $body]);
         echo "The result of the query is: " . $result["IT490"] . PHP_EOL;
-
-        return true;
+        $thread_id = $pdo->lastInsertId();
+        $return_result = [
+            'success' => true,
+            'thread_id' => $thread_id
+        ];
+        return $return_result;
 
     } catch (PDOException $e) {
         error_log("Database connection error: " . $e->getMessage());
