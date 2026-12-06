@@ -19,5 +19,18 @@ function distributedLog($text)
     }
 }
 
+function writeLog($log)
+{
+    //takes a message sent from the server and writes it to a file
+    //$log is the full message from rabbitmq with the keys intact
+    //$log['sender'] should be the sender
+    //$log['text'] should be the text
+    $file = "distributed_log.txt";
+    $write = $log["sender"] . ": " . $log["text"] . "\n";
+    file_put_contents($file, $write, FILE_APPEND | LOCK_EX);
+    //wrote this using the php documentation for file_put_contents, check that if necessary -Ethelyn
+
+}
+
 
 ?>
