@@ -68,6 +68,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 unset($_SESSION["profile_details"], $_SESSION["profile_csrf"]);
                 $_SESSION["logged_in"] = true;
                 $_SESSION["login_name"] = $email;
+
+                //Distrubuted Logging implementation - Uses logging.ini
+                try {
+                    require_once __DIR__ . "/../distributed_log.php";
+                    distributedLog("Login successful at " . date("c"));
+                } catch (Throwable $e) {
+                    error_log("Distributed login log failed: " . $e->getMessage());
+                }
+                
                 header("Location: Dashboard.php");
                 exit;
             

@@ -7,17 +7,17 @@ require_once('rabbitMQLib.inc');
 function distributedLog($text)
 {
     $client = new rabbitMQClient(
-        __DIR__ . "/../distributedLog.ini",
+        __DIR__ . "logging.ini",
         "distributedLog"
     );
-    $message = {
+    $message = 
         $client->send_request([
             "type" => "distributed_log",
             "text" => $text,
-            "sender" => "database"
+            "sender" => "frontend"
         ]);
-    }
-}
+ }
+
 
 function writeLog($log)
 {
