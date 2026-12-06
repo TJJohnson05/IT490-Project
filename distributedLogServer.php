@@ -23,9 +23,10 @@ function requestProcessor($request)
                 return false;
             }
 
-            return writeLog(
+            writeLog(
                 $request
             );
+            return true;
         default:
             return false;
     }
