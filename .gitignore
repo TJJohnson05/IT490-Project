@@ -2,3 +2,4 @@ database.ini
 databaseServer.ini
 email.ini
 get_oauth_token.php
+distributed_log.txt

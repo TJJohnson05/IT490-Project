@@ -28,7 +28,6 @@ function writeLog($log)
     $write = $log["sender"] . ": " . $log["text"] . "\n";
     file_put_contents($file, $write, FILE_APPEND | LOCK_EX);
     //wrote this using the php documentation for file_put_contents, check that if necessary -Ethelyn
-
 }
 
 
