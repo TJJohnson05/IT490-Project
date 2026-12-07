@@ -122,12 +122,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     <!-- Display PHP validation messages -->
     <?php if ($message !== ""): ?>
-        <div class="<?php echo htmlspecialchars($messageType); ?>" role="status">
+        <div class="alert alert-<?php echo htmlspecialchars($messageType); ?>" role="status">
             <?php echo htmlspecialchars($message); ?>
         </div>
     <?php endif; ?>
 
-    <! --JavaScript error message -->
+    <!-- JavaScript error message -->
     <div id="error-message" role="alert"></div>
 
 
@@ -141,12 +141,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 name="email"
                 class="form-control"
                 required
-                value="<php echo htmlspecialcharts($email, ENT_QUOTES, 'UTF-8'); ?>"
+                value="<?php echo htmlspecialchars($email, ENT_QUOTES, 'UTF-8'); ?>"
             />
         </div>
 
         <div class="mb-3">
-            <label for="password" class ="form-label">Password<label>
+            <label for="password" class ="form-label">Password</label>
                 <input
                     type="password"
                     id="password"
