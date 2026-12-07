@@ -89,6 +89,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             error_log("RabbitMQ login error: " . $e->getMessage());
             $message = "Unable to contact the authentication serivce.";
             $messageType = "danger";
+
+            //sending the error to the distributed log
+            try {
+                require_once __DIR__ . "/../distributed_log.php";
+                distributedLog("Login error: " . $e->getMessage());
+            } catch (Throwable $e){
+                error_log("Distributed logging failed: " . $e->getMessage());
+
+            }
         }
     }
 }
@@ -97,14 +106,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 <!DOCTYPE html>
 <html lang="en">
 
-<head></head>
-<meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
+<head>
+    <?php require(__DIR__ . "/../Partials/head.php"); ?>
     <title>Login</title>
-
-    <!-- Style -->
-    <link rel="stylesheet" href="css/styles.css">
 </head>
 
 <body>
@@ -113,7 +117,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     require(__DIR__ . "/../Partials/Navigation.php");
     ?>
 
-    <h2>Login</h2>
+    <div class="card form-box p-4">
+        <h2 class="text-center mb-4">Login</h2>
 
     <!-- Display PHP validation messages -->
     <?php if ($message !== ""): ?>
@@ -122,41 +127,45 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         </div>
     <?php endif; ?>
 
+    <! --JavaScript error message -->
+    <div id="error-message" role="alert"></div>
+
+
     <form onsubmit="return validate(this)" method="POST">
 
-        <label for="email">Email or Username</label>
+        <div class="mb-3">
+            <label for="email" class="form-label">Email or Username</label>
+            <input
+                type="text"
+                id="email"
+                name="email"
+                class="form-control"
+                required
+                value="<php echo htmlspecialcharts($email, ENT_QUOTES, 'UTF-8'); ?>"
+            />
+        </div>
 
-        <input
-            type="text"
-            id="email"
-            name="email"
-            required
-            value="<?php echo htmlspecialchars($email, ENT_QUOTES, 'UTF-8'); ?>"
-        />
+        <div class="mb-3">
+            <label for="password" class ="form-label">Password<label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    class="form-control"
+                    required
+                />
+        </div>
 
-        <br><br>
+        <button type="submit" class="btn btn-main w-100">Log in</button>
 
-        <label for="password">Password:</label>
+        </form>
 
-        <input
-            type="password"
-            id="password"
-            name="password"
-            required
-        />
-        <br><br>
+        <p class="text-center mt-3 mb-0">
+            Dont have an account?
+            <a href="register.php">Register here</a>
+         </p>
 
-        <button type="submit">Log In</button>
-
-    </form>
-
-    <p>
-        Don't have an account?
-        <a href="register.php">Register Here</a>
-    </p>
-
-    <!-- JavaScript error message and validation -->
-    <div id="error-message" role="alert"></div>
+    </div>
 
     <script>
 
@@ -165,7 +174,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             const errorBox = document.getElementById("error-message");
 
             errorBox.textContent = message;
-            errorBox.className = type;
+            errorBox.className = "alert alert-" +type;
+            
         }
 
         function validate(form) {
