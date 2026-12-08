@@ -1,0 +1,25 @@
+{
+    "name": "@tjjohnson05/it490-database",
+    "version": "1.0.0",
+    "description": "IT490 Game Library Database",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/TJJohnson05/IT490-Project.git"
+    },
+    "publishConfig": {
+        "registry": "https://npm.pkg.github.com"
+    },
+    "files": [
+        "composer.json",
+        "composer.lock",
+        "rabbitMQLib.inc",
+        "get_host_info.inc",
+        "path.inc",
+        "database.php",
+        "profile_handlers.php",
+        "rabbitMQDatabaseServer.php",
+        "create_table_queries.sql",
+        "distributed_log.php",
+        "distributedLogServer.php"
+    ]
+}

@@ -1,0 +1,15 @@
+[Unit]
+Description=IT490 Distributed Log Server
+After= network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ethelyn
+WorkingDirectory=/home/ethelyn/git/IT490-Project
+ExecStart=/usr/bin/php /home/ethelyn/git/IT490-Project/distributedLogServer.php
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
