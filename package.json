@@ -1,0 +1,24 @@
+{
+	"name": "@tjjohnson05/it490-frontend",
+	"version": "1.0.0",
+	"description":" IT490 Game Library Frontend",
+	"repository":{
+		"type": "git",
+		"url": "https://github.com/TJJohnson05/IT490-Project.git"
+	},
+	"publishConfig": {
+		"registry": "https://npm.pkg.github.com"
+	},
+	"files": [
+		"Public/",
+		"Partials/",
+		"Project/",
+		"composer.json",
+		"rabbitMQLib.inc",
+		"get_host_info.inc",
+		"path.inc",
+		"distributed_log.php",
+		"distributedLogServer.php",
+		"distributedlog.service"
+	]
+}

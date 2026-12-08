@@ -1,0 +1,32 @@
+name: Publish IT490 Package
+
+on:
+    push:
+        branches:
+            - Frontend-3
+        paths:
+            - 'package.json'
+
+permissions:
+    contents: read
+    packages: write
+
+jobs:
+    publish:
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v4
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version: '22'
+                  registry-url: 'https://npm.pkg.github.com'
+                  scope: '@tjjohnson05'
+
+            - name: Publish package
+              run: npm publish --tag dev
+              env:
+                  NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
