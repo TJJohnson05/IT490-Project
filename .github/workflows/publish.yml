@@ -6,7 +6,7 @@ on:
             - Database3
         paths:
             - 'package.json'
-            - 'github/workflows/publish.yml'
+            - '.github/workflows/publish.yml'
 
 permissions:
     contents: read
