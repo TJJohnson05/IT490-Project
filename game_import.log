@@ -132,3 +132,10 @@ Reached the final batch.
 IGDB synchronization complete.
 Total imported/updated this run: 10074
 Last imported IGDB ID: 427413
+
+
+Resuming import after IGDB ID: 427413
+
+Fetching games after IGDB ID: 427413
+IGDB synchronization failed: IGDB request failed: Could not resolve host: api.igdb.com
+Error: IGDB request failed: Could not resolve host: api.igdb.com
