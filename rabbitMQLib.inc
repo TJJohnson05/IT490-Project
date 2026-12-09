@@ -40,7 +40,7 @@ class rabbitMQServer
 	function process_message($msg)
 	{
 		// send the ack to clear the item from the queue
-		if ($msg->getRoutingKey() !== $this->routing_key)
+		if ($this->exchange_type !== "fanout" && $msg->getRoutingKey() !== $this->routing_key)
 	{
     $this->conn_queue->ack($msg->getDeliveryTag());
     return;
