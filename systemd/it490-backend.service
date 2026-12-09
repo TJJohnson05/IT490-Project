@@ -1,0 +1,16 @@
+[Unit]
+Description=IT490 Backend RabbitMQ Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=jaidenoko
+WorkingDirectory=/home/YOUR_USERNAME/git/IT490/IT490-Project
+ExecStart=/usr/bin/php /home/YOUR_USERNAME/git/IT490/IT490-Project/testRabbitMQServer.php
+Restart=always
+RestartSec=5
+Environment=HOME=/home/YOUR_USERNAME
+
+[Install]
+WantedBy=multi-user.target
