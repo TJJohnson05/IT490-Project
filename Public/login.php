@@ -1,7 +1,7 @@
 <?php
 //Tyler look at IT202 repo 
-//Added a redirect to dashboard this time due to addition of reecommendations 
-require_once __DIR__.'/../Partials/forum_helpers.php';
+//new login helper, pretty much does what it says 
+require_once __DIR__.'/../Partials/login_helpers.php';
 header('Cache-Control: no-store');
 if (!empty($_SESSION['logged_in'])) {
     forumRedirect('Dashboard.php');
@@ -11,6 +11,13 @@ require_once __DIR__ . "/../rabbitMQLib.inc";
 $email = "";
 $message = "";
 $messageType = "";
+//Session checker and expire feature
+unset($_SESSION['challenge'], $_SESSION['expires']);
+if (isset($_SESSION['login_notice'])) {
+    $message = $_SESSION['login_notice'];
+    $messageType = 'danger';
+    unset($_SESSION['login_notice']);
+}
 
 // PHP validation
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
@@ -19,8 +26,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         http_response_code(403);
         exit('Refresh the login page and try again.');
     }
-    $email = trim($_POST["email"] ?? "");
-    $password = $_POST["password"] ?? "";
+    $email = is_string($_POST["email"] ?? null) ? trim($_POST["email"]) : "";
+    $password = is_string($_POST["password"] ?? null) ? $_POST["password"] : "";
 
     $hasError = false;
 
@@ -57,46 +64,43 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if (!$hasError) {
 
         try {
-            $client = new rabbitMQClient(
-                __DIR__ . "/../testRabbitMQDatabase.ini",
-                "databaseServer"
-            );
+            $response = forumRequest([
+                'type' => 'login',
+                'username' => $email,
+                'password' => $password
+            ]);
 
-            //DB Request 
-            $request = [
-                "type" => "login",
-                "username" => $email,
-                "password" => $password
-            ];
-            $response = $client->send_request($request);
+            //success means no second stepgi
+            $status = is_array($response) ? ($response['status'] ?? '') : '';
+            if ($status === 'success') {
+                finishGameLogin($response['username'] ?? null);
+            }
 
-            //Section change, before was checking if your log in name and email matched to get on the website
-            //Section change, new addition, added 2FA verification through verify.php, 
-            if (is_array($response) && ($response['status'] ?? '') === 'pending') {
-                session_regenerate_id(true);
-                $_SESSION = ['challenge'=>$response, 'expires'=>time()+300];
+            if ($status === 'pending') {
+                $token = $response['token'] ?? null;
+                if (!is_string($token) || !preg_match('/^[a-f0-9]{64}$/D', $token)) {
+                    throw new RuntimeException('Missing challenge token.');
+                }
+                if (!session_regenerate_id(true)) {
+                    throw new RuntimeException('Session error.');
+                }
+                $_SESSION = [
+                    'challenge' => ['token' => $token],
+                    'expires' => time() + 300
+                ];
                 forumRedirect('verify.php');
             }
-            $message = match ($response['status'] ?? '') {
-                'wait' => 'Wait one minute before requesting another code.',
-                'empty' => 'Contact the administrator for a new printed code list.',
-                'unavailable' => 'Verification unavailable. Contact the administrator.',
+
+            $message = match ($status) {
+                'wait' => 'Wait a minute and try again.',
+                'email_failed', 'unavailable' => 'Verification unavailable. Try again later.',
                 default => 'Invalid username/email or password.'
             };
             $messageType = 'danger';
         } catch (Throwable $e) {
-            error_log("RabbitMQ login error: " . $e->getMessage());
-            $message = "Unable to contact the authentication serivce.";
-            $messageType = "danger";
-
-            //sending the error to the distributed log
-            try {
-                require_once __DIR__ . "/../distributed_log.php";
-                distributedLog("Login error: " . $e->getMessage());
-            } catch (Throwable $e){
-                error_log("Distributed logging failed: " . $e->getMessage());
-
-            }
+            $message = 'Unable to complete sign-in. Try again later.';
+            $messageType = 'danger';
+            error_log('Login request unavailable.');
         }
     }
 }

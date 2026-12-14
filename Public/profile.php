@@ -1,4 +1,3 @@
-
 <?php
 //Tyler IT202 repo
 session_start();
@@ -164,6 +163,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
+// 2FA php action 
+// Read the login setting separately from the forum and release email preference.
+$factorEnabled = null;
+$factorNotice = $_SESSION['factor_notice'] ?? '';
+unset($_SESSION['factor_notice']);
+try {
+    $factor = forumRequest([
+        'type' => 'get_2fa',
+        'username' => forumUser()
+    ]);
+    $flag = $factor['two_factor_enabled'] ?? null;
+    if (($factor['success'] ?? false) === true && in_array($flag, [true, false, 1, 0, '1', '0'], true)) {
+        $factorEnabled = (bool)$flag;
+    }
+} catch (Throwable $e) {
+    error_log('Unable to load 2FA preference.');
+}
 ?>
 
 <!DOCTYPE html>
@@ -268,6 +284,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             Save Settings
         </button>
     </form>
+</section>
+<!-- Two-factor authentication -->
+<section class="email-settings" id="two-factor">
+    <h2>Two-Factor Authentication</h2>
+    <p>Require an email code when signing in. This works even if game and forum emails are off.</p>
+    <?php if ($factorNotice !== ''): ?>
+        <p role="status"><?= forumEscape($factorNotice) ?></p>
+    <?php endif; ?>
+    <?php if ($factorEnabled === null): ?>
+        <p role="alert">Unable to load your sign-in setting. Try again later.</p>
+    <?php else: ?>
+        <form action="two_factor_action.php" method="post">
+            <input type="hidden" name="csrf_token" value="<?= forumToken() ?>">
+            <label>
+                <input type="checkbox" name="two_factor_enabled" value="1"
+                       <?= $factorEnabled ? 'checked' : '' ?>>
+                Require an email code at login
+            </label>
+            <p>
+                <label for="factor-password">Current password</label>
+                <input type="password" id="factor-password" name="current_password"
+                       autocomplete="current-password" required>
+            </p>
+            <button type="submit">Save 2FA Settings</button>
+        </form>
+    <?php endif; ?>
 </section>
 <!-- Profile stuff-->
 <main class="profile-page">
