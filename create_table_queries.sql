@@ -83,3 +83,11 @@ CREATE TABLE forum_replies (
       FOREIGN KEY (thread_id)
       REFERENCES forum_threads (thread_id)
 );
+
+CREATE TABLE 2fa_requests (
+    2fa_id INT AUTO_INCREMENT PRIMARY KEY,
+    challenge_token VARCHAR(64),
+    code_hash varchar(255) NOT NULL,
+    created_at timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+    attempts INT
+);
