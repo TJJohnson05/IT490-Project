@@ -1,6 +1,11 @@
 <?php
 //Tyler look at IT202 repo 
-session_start();
+//Added a redirect to dashboard this time due to addition of reecommendations 
+require_once __DIR__.'/../Partials/forum_helpers.php';
+header('Cache-Control: no-store');
+if (!empty($_SESSION['logged_in'])) {
+    forumRedirect('Dashboard.php');
+}
 require_once __DIR__ . "/../rabbitMQLib.inc";
 
 $email = "";
@@ -10,6 +15,10 @@ $messageType = "";
 // PHP validation
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
+    if (!is_string($_POST['csrf'] ?? null) || !hash_equals(forumToken(), $_POST['csrf'])) {
+        http_response_code(403);
+        exit('Refresh the login page and try again.');
+    }
     $email = trim($_POST["email"] ?? "");
     $password = $_POST["password"] ?? "";
 
@@ -61,30 +70,20 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             ];
             $response = $client->send_request($request);
 
-            if ($response === true || $response === 1) {
-
-                //new session ID, session logged in, direct to dashboard
+            //Section change, before was checking if your log in name and email matched to get on the website
+            //Section change, new addition, added 2FA verification through verify.php, 
+            if (is_array($response) && ($response['status'] ?? '') === 'pending') {
                 session_regenerate_id(true);
-                unset($_SESSION["profile_details"], $_SESSION["profile_csrf"]);
-                $_SESSION["logged_in"] = true;
-                $_SESSION["login_name"] = $email;
-
-                //Distrubuted Logging implementation - Uses logging.ini
-                try {
-                    require_once __DIR__ . "/../distributed_log.php";
-                    distributedLog("Login successful at " . date("c"));
-                } catch (Throwable $e) {
-                    error_log("Distributed login log failed: " . $e->getMessage());
-                }
-                
-                header("Location: Dashboard.php");
-                exit;
-            
-            } else {
-            
-                $message = "Invalid username/email or password.";
-                $messageType = "danger";
+                $_SESSION = ['challenge'=>$response, 'expires'=>time()+300];
+                forumRedirect('verify.php');
             }
+            $message = match ($response['status'] ?? '') {
+                'wait' => 'Wait one minute before requesting another code.',
+                'empty' => 'Contact the administrator for a new printed code list.',
+                'unavailable' => 'Verification unavailable. Contact the administrator.',
+                default => 'Invalid username/email or password.'
+            };
+            $messageType = 'danger';
         } catch (Throwable $e) {
             error_log("RabbitMQ login error: " . $e->getMessage());
             $message = "Unable to contact the authentication serivce.";
@@ -132,6 +131,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 
     <form onsubmit="return validate(this)" method="POST">
+        <input type="hidden" name="csrf" value="<?= forumToken() ?>">
 
         <div class="mb-3">
             <label for="email" class="form-label">Email or Username</label>
