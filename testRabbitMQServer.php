@@ -20,11 +20,11 @@ function sentDatabaseRequest($request) {
     }
 }
 
-function doLogin($username,$password)
+function doLogin($username, $password)
 {
     echo "Processing login request..." . PHP_EOL;
 
-    if(empty($username) || empty($password)) {
+    if (empty($username) || empty($password)) {
         return false;
     }
 
@@ -33,16 +33,19 @@ function doLogin($username,$password)
         "username" => $username,
         "password" => $password
     ];
-    
-    //Send request to db vm 
+
+    //Send request to DB VM
+    //replacement for the success or failed portion, just wanted to spell out the errors more -Tyler
     $response = sentDatabaseRequest($request);
-    echo "Database login result: "
-    . ($response === true ? "SUCCESS" : "FAILED")
-    . PHP_EOL;
 
-    return $response === true;
+    if (is_array($response) && ($response["status"] ?? "") === "pending") {
+        echo "Database login result: Verification pending" . PHP_EOL;
+    } else {
+        echo "Database login result: Login not initiated" . PHP_EOL;
+    }
+
+    return $response;
 }
-
 function doRegister($username, $email, $password)
 {
   echo "registration request recieved." . PHP_EOL;
@@ -88,6 +91,10 @@ function requestProcessor($request)
 
   
   switch ($request["type"]) {
+    //New cases for authentication and recommendation additions on the frontend, nothing to big -Tyler
+      case "verify_login":
+      case "recommendations":
+          return sentDatabaseRequest($request);
       case "login":
           if (!isset($request["username"], $request["password"])) {
               return false;
