@@ -2,10 +2,6 @@
 //Tyler look at IT202 repo 
 session_start();
 
-if (($_SESSION["logged_in"] ?? false) !== true) {
-    header("Location: login.php");
-    exit;
-}
 require_once __DIR__ . "/../rabbitMQLib.inc";
 
 $email = "";
