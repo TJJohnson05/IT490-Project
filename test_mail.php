@@ -2,14 +2,18 @@
 <?php
 echo "test mail begin" . PHP_EOL;
 
+$to = "tjj29@njit.edu";
+$subject = "Test email from PHP." ;
 $message = "This is a test email. Check it out, baby!!!!!!!";
 $message = wordwrap($message, 70, "\r\n");
-$headers = 'From: noreply@games-db.real' . '\r\n' .
-    'Reply-To: noreply@games-db.real' . '\r\n' .
+$headers = 'From: metallicminiboss@gmail.com' . '\r\n' .
+    'Reply-To: metallicminiboss@gmail.com' . '\r\n' .
     'X-Mailer: PHP/' . phpversion();
-mail('metallicminiboss@gmail.com', 'TEST EMAIL!!', $message, $headers);
-
-
+if (mail($to, $subject, $message, $headers)) {
+    echo "success";
+} else {
+    echo "failed";
+}
 
 
 

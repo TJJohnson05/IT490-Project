@@ -4,8 +4,10 @@ require_once('path.inc');
 require_once('get_host_info.inc');
 require_once('rabbitMQLib.inc');
 
+
 require_once __DIR__ . "/database.php";
 require_once __DIR__ . "/profile_handlers.php";
+require_once __DIR__ . "/mail_include.php";
 
 
 function doLogin($username,$password)
@@ -79,7 +81,8 @@ function doRegister($username, $email, $password)
         $stmt = $pdo->prepare($query);
         $result = $stmt->execute([$username, $email, $password_hash]);
         echo "The result of the query is: " . $result["IT490"] . PHP_EOL;
-
+        $email_message = "Thanks for signing up, " . $username . "!";
+        doMail($email, "Welcome to our awesome game site!", $email_message);
         return true;
     
     } catch (PDOException $e) {
@@ -309,6 +312,34 @@ function doWriteReply($username, $thread_id, $body)
         $result = $stmt->execute([$username, $thread_id, $body]);
         echo "The result of the query is: " . $result["IT490"] . PHP_EOL;
 
+        //let's get the email to send a notification to
+
+        $query2 = "SELECT username, title FROM forum_threads WHERE thread_id = ?";
+        $stmt2 = $pdo->prepare($query2);
+        $exec2 = $stmt2->execute([$thread_id]);
+        $result2 = $stmt2->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($result2 as $row)
+        {
+            echo "we are in foreach loop" . PHP_EOL;
+            $username2 = $row['username'];
+            echo "checking the user info for user: " . $row['username'] . PHP_EOL;
+            $query3 = "SELECT email FROM users WHERE username = ?";
+            $stmt3 = $pdo->prepare($query3);
+            $exec3 = $stmt3->execute([$row['username']]);
+            //echo $exec3;
+            $result3 = $stmt3->fetchAll(PDO::FETCH_ASSOC);
+            $email = "nothing";
+            foreach ($result3 as $row3)
+            {
+                $email = $row3['email'];
+            }
+            echo "the email is " . $row3['email'] . PHP_EOL;
+            $subject = $username . " replied to your thread " . $row['title'] . "!";
+            $email_body = $username . " wrote the following reply to your thread " . $row['title'] . ": \r\n" . $body;
+            doMail($email, $subject, $email_body);
+            return true;
+        }
+        echo "we are out of the foreach loop, which is bad";
         return true;
 
     } catch (PDOException $e) {
@@ -628,6 +659,9 @@ function requestProcessor($request)
 $server = new rabbitMQServer("databaseServer.ini","databaseServer");
 
 echo "databaseServer BEGIN".PHP_EOL;
+echo "sending test email".PHP_EOL;
+//below was just for testing
+//doMail("metallicminiboss@gmail.com", "Welcome to our awesome game site!", "this is a test email for me myself");
 $server->process_requests('requestProcessor');
 echo "databaseServer END".PHP_EOL;
 exit();
