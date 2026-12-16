@@ -24,14 +24,16 @@ try {
         "username" => $_SESSION["login_name"]
     ];
     $response = $client->send_request($request);
-    //wanted to display a max of 5 
-    if (is_array($response) &&
-        isset($response["games"]) &&
-        is_array($response["games"])) {
 
-        $recommendations = array_slice($response["games"], 0, 5);
+    //Convert JSON response from backend into PHP array
+    if (is_string($response)) {
+        $response = json_decode($response, true, 512, JSON_THROW_ON_ERROR);
     }
 
+    //Display a maximum of 5 recommendations
+    if (is_array($response) && isset($response[0])) {
+        $recommendations = array_slice($response, 0, 5);
+    }
 } catch (Throwable $e) {
 
     error_log("Recommendation error: " . $e->getMessage());
