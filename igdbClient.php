@@ -1,9 +1,7 @@
 <?php
 
-
 // IGDB APT Integration
 // Will search for games and retreive game details
-
 
 require_once __DIR__. '/igdbAuth.php';
 
@@ -14,7 +12,6 @@ function searchGames($gameName) {  //function takes game name user would like to
     if ($gameName === "") {
         throw new Exception("Please enter a game name.");
     }
-
 
     //$gameName = str_replace(["\r", "\n"], " ", $gameName);
     $gameName = addcslashes($gameName, "\\\""); 
@@ -67,5 +64,42 @@ if (isset($argv[1])) {
 	$gameName = $argv[1];
 	$games = searchGames($gameName);
 	print_r($games);
-}	
+}
+
+function recommendGames($gameIds){
+	if (empty($gameIds)){
+		return [];
+	}
+	
+	$ids = implode(",", array_map("intval", $gameIds)); //make the game ids a comma seperated list
+
+	$games = igdbRequest(
+		"fields genres; where id = ($ids); limit 5;" //getting the games this user likes
+	);
+
+	if (is_string($games)) {
+		$games = json_decode($games, true);
+	}
+
+	$genres = [];
+
+	foreach ($games as $game) {
+		foreach ($game["genres"] ?? [] as $genre) {
+			$genres[] = $genre;
+		}
+
+	}
+
+	if  (empty($genres)){
+		return [];
+	}
+
+	$genres = implode(",", array_unique($genres));  // should remove duplicates if any 
+
+	return igdbRequest(
+		"fields id, name, rating, genres,cover.url;
+		where genres = ($genres) & rating >= 80 & id != ($ids);
+		limit 5;"
+	);
+}
 ?>
