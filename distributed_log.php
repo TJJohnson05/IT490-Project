@@ -2,7 +2,7 @@
 require_once('path.inc');
 require_once('get_host_info.inc');
 require_once('rabbitMQLib.inc');
-
+// These distributed logging checks are getting beyond annoying lamo -Tyler 
 // Sends a text message to be logged on fanout to all machines.
 function distributedLog($text)
 {
