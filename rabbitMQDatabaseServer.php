@@ -18,6 +18,11 @@ function doLogin($username,$password)
     try
     {
         $pdo = getDatabaseConnection();
+        $login_return = [
+            "login" => false,
+            "2fa_enabled" => false,
+            "2fa_token" => 0
+        ];
         echo "Connected to MySQL db." . PHP_EOL;
 
         // $password_hash = password_hash($password, PASSWORD_DEFAULT);
@@ -34,7 +39,8 @@ function doLogin($username,$password)
 
         if ($resultCount == 0){
             echo "resultcount is 0" . PHP_EOL;
-            return false;
+            $login_return['login'] = false;
+            return $login_return;
         }
         else
         {
@@ -49,12 +55,34 @@ function doLogin($username,$password)
                 if (password_verify($password, $row['password_hash']))
                 {
                     echo "Password verified!" . PHP_EOL;
-                    return true;
+                    $login_return['login'] = true;
+                    $query3 = "SELECT email, 2fa_enabled FROM users WHERE username = ?";
+                    $stmt3 = $pdo->prepare($query3);
+                    $exec3 = $stmt3->execute([$username]);
+                    $result3 = $stmt3->fetch(PDO::FETCH_ASSOC);
+                    if ($result3['2fa_enabled'] == true)
+                    {
+                        $login_return['2fa_enabled'] = true;
+                        $email = $result3['email'];
+                        $code = bin2hex(random_bytes(3));
+                        $code_hash = password_hash($code, PASSWORD_DEFAULT);
+                        $token = bin2hex(random_bytes(32));
+                        $login_return['2fa_token'] = $token;
+                        //add to db
+                        $query = "INSERT INTO 2fa_requests (challenge_token, code_hash) VALUES (?, ?)";
+                        $stmt = $pdo->prepare($query);
+                        $result = $stmt->execute([$token, $code_hash]);
+                        doMail($email, "Your 2FA code is:", $code);
+                    }
+
+                    return $login_return;
+
                 }
             }
 
             echo "Invalid login." . PHP_EOL;
-            return false;
+            $login_return['login'] = false;
+            return $login_return;
         }
 
 
@@ -62,8 +90,73 @@ function doLogin($username,$password)
         distributedLog("Database connection error: " . $e->getMessage());
 
         echo "Failed to connect to MYSQL" . PHP_EOL;
-        return false;
-        //return false if not valid
+        $login_return['login'] = false;
+        return $login_return;
+
+    }
+}
+
+function doTFA($token, $code)
+{
+    // lookup username in databas
+    // check password
+    try
+    {
+        $pdo = getDatabaseConnection();
+        $tfa_return = [
+            "login" => false,
+        ];
+        echo "Connected to MySQL db." . PHP_EOL;
+
+        // $password_hash = password_hash($password, PASSWORD_DEFAULT);
+        // $query = "SELECT * FROM users WHERE username = '$username' AND password_hash = '$password_hash'";
+        // $stmt = $pdo->query($query);
+        // $result = $stmt->execute();
+        // echo "The result of the query is: " . $result["IT490"] . PHP_EOL;
+
+        $queryCount= "SELECT COUNT(*) FROM 2fa_requests WHERE challenge_token = ?"; // AND password_hash = '$password_hash';
+        $stmtCount = $pdo->prepare($queryCount);
+        $execCount = $stmtCount->execute([$token]);
+        $resultCount = $stmtCount->fetchColumn();
+        echo "Made it past the resultcount" . PHP_EOL;
+
+        if ($resultCount == 0){
+            echo "resultcount is 0" . PHP_EOL;
+            $tfa_return['login'] = false;
+            return $tfa_return;
+        }
+        else
+        {
+            echo "we are selecting code_hash";
+            $query2 = "SELECT code_hash FROM 2fa_requests WHERE challenge_token = ?";
+            $stmt2 = $pdo->prepare($query2);
+            $exec2 = $stmt2->execute([$token]);
+            $result2 = $stmt2->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($result2 as $row)
+            {
+                echo "we are in foreach loop" . PHP_EOL;
+                if (password_verify($code, $row['code_hash']))
+                {
+                    echo "Code verified!" . PHP_EOL;
+                    $tfa_return['login'] = true;
+                    return $tfa_return;
+
+                }
+            }
+
+            echo "Invalid login." . PHP_EOL;
+            $tfa_return['login'] = false;
+            return $tfa_return;
+        }
+
+
+    } catch (PDOException $e) {
+        distributedLog("Database connection error: " . $e->getMessage());
+
+        echo "Failed to connect to MYSQL" . PHP_EOL;
+        $tfa_return['login'] = false;
+        return $tfa_return;
+
     }
 }
 
@@ -129,7 +222,7 @@ function doUpdateDB($games)
                 echo "creating new entry for game" . PHP_EOL;
                 $query = "INSERT INTO games (igdb_id, name, summary, cover, first_release_date, rating) VALUES (?, ?, ?, ?, ?, ?)";
                 $stmt = $pdo->prepare($query);
-                $result = $stmt->execute([$igdb_id, $name, $summary, $cover, $date, $rating]);
+                $result = $stmt->execute([$igdb_id, $naloginme, $summary, $cover, $date, $rating]);
                 //echo "The result of the query is: " . $result["IT490"] . PHP_EOL;
             }
             else
@@ -529,6 +622,39 @@ function doGetEmailNotification($username)
     }
 }
 
+function doGetGamesForRecommendation($username) {
+    echo "getting games for recommendation";
+    try
+    {
+        $pdo = getDatabaseConnection();
+        echo "Connected to MySQL db." . PHP_EOL;
+        $query = "SELECT * from game_ratings WHERE username = ?;";
+        $stmt = $pdo->prepare($query);
+        $exec = $stmt->execute([$username]);
+        $result = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        $game_list = [];
+        foreach($result as $row)
+        {
+            $game_list[] = $row["game_id"];
+        }
+
+        $game_return = [
+            "success" => true,
+            "game_list" => $game_list,
+        ];
+        return $game_return;
+
+
+    } catch (PDOException $e) {
+        distributedLog("Database connection error: " . $e->getMessage());
+
+        echo "Failed to connect to MYSQL" . PHP_EOL;
+        return false;
+        //return false if not valid
+    }
+
+}
+
 function requestProcessor($request)
 {
   echo "received request".PHP_EOL;
@@ -548,7 +674,12 @@ function requestProcessor($request)
               $request["username"],
               $request["password"]
           );
-
+      case "2fa_login":
+          if (!isset($request["code"], $request["token"]))
+          {
+              return false;
+          }
+          return doTFA($request["token"], $request["code"]);
       case "register":
           if (!isset(
               $request["username"],
@@ -604,6 +735,12 @@ function requestProcessor($request)
           return doGetWatchlist(
               $request["username"]
           );
+      case "get_user_liked_games":
+          if (!isset($request["username"]))
+          {
+              return false;
+        }
+        return doGetGamesForRecommendation($request["username"]);
       case "remove_watchlist":
           return doRemoveWatchlist($request['username'], $request['game_id']);
       case "forum_get_thread":
