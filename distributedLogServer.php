@@ -16,17 +16,17 @@ function requestProcessor($request)
     {
         return "ERROR: unsupported message type";
     }
-
     echo "received request".PHP_EOL;
     switch ($request["type"]) {
         case "distributed_log":
             if (!isset($request["sender"], $request["text"])) {
                 return false;
             }
-            echo "writing log". PHP_EOL;	
-            return writeLog(
+            echo "writing log".PHP_EOL;
+            writeLog(
                 $request
             );
+            return true;
         default:
             return false;
     }
