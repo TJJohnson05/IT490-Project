@@ -7,8 +7,8 @@ require_once('rabbitMQLib.inc');
 function distributedLog($text)
 {
     $client = new rabbitMQClient(
-        __DIR__ . "/../logging.ini",
-        "distributedLog"
+        __DIR__ . "/logging.ini",
+        "loggingServer"
     );
     $message =
         $client->send_request([
@@ -25,7 +25,8 @@ function writeLog($log)
     //$log['sender'] should be the sender
     //$log['text'] should be the text
     $file = "distributed_log.txt";
-    $write = $log["sender"] . ": " . $log["text"] . "\n";
+    date_default_timezone_set("America/New_York");
+    $write = $log["sender"] . ": " . $log["text"] . " " . date("Y-m-d H:i:s") . "\n";
     file_put_contents($file, $write, FILE_APPEND | LOCK_EX);
     //wrote this using the php documentation for file_put_contents, check that if necessary -Ethelyn
 }

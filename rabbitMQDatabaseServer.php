@@ -1,5 +1,6 @@
 #!/usr/bin/php
 <?php
+require_once('distributed_log.php');
 require_once('path.inc');
 require_once('get_host_info.inc');
 require_once('rabbitMQLib.inc');
@@ -58,7 +59,7 @@ function doLogin($username,$password)
 
 
     } catch (PDOException $e) {
-        error_log("Database connection error: " . $e->getMessage());
+        distributedLog("Database connection error: " . $e->getMessage());
 
         echo "Failed to connect to MYSQL" . PHP_EOL;
         return false;
@@ -80,13 +81,13 @@ function doRegister($username, $email, $password)
         $query = "INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)";
         $stmt = $pdo->prepare($query);
         $result = $stmt->execute([$username, $email, $password_hash]);
-        echo "The result of the query is: " . $result["IT490"] . PHP_EOL;
+        //echo "The result of the query is: " . $result["IT490"] . PHP_EOL;
         $email_message = "Thanks for signing up, " . $username . "!";
         doMail($email, "Welcome to our awesome game site!", $email_message);
         return true;
     
     } catch (PDOException $e) {
-        error_log("Database connection error: " . $e->getMessage());
+        distributedLog("Database connection error: " . $e->getMessage());
 
         echo "Failed to connect to MYSQL" . PHP_EOL;
         return false;
@@ -129,7 +130,7 @@ function doUpdateDB($games)
                 $query = "INSERT INTO games (igdb_id, name, summary, cover, first_release_date, rating) VALUES (?, ?, ?, ?, ?, ?)";
                 $stmt = $pdo->prepare($query);
                 $result = $stmt->execute([$igdb_id, $name, $summary, $cover, $date, $rating]);
-                echo "The result of the query is: " . $result["IT490"] . PHP_EOL;
+                //echo "The result of the query is: " . $result["IT490"] . PHP_EOL;
             }
             else
             {
@@ -138,7 +139,7 @@ function doUpdateDB($games)
                 $stmt2 = $pdo->prepare($query2);
                 $result = $stmt2->execute([$name, $summary, $cover, $date, $rating, $igdb_id]);
 
-                echo "The result of the query is: " . $result["IT490"] . PHP_EOL;
+                //echo "The result of the query is: " . $result["IT490"] . PHP_EOL;
             }
 
         }
@@ -146,7 +147,7 @@ function doUpdateDB($games)
         return true;
 
     } catch (PDOException $e) {
-        error_log("Database connection error: " . $e->getMessage());
+        distributedLog("Database connection error: " . $e->getMessage());
 
         echo "Failed to connect to MYSQL" . PHP_EOL;
         return false;
@@ -167,12 +168,12 @@ function doWriteRating($game_id, $username, $rating, $review)
         $query = "INSERT INTO game_ratings (game_id, username, rating, review) VALUES (?, ?, ?, ?)";
         $stmt = $pdo->prepare($query);
         $result = $stmt->execute([$game_id, $username, $rating, $review]);
-        echo "The result of the query is: " . $result["IT490"] . PHP_EOL;
+        //echo "The result of the query is: " . $result["IT490"] . PHP_EOL;
 
         return true;
 
     } catch (PDOException $e) {
-        error_log("Database connection error: " . $e->getMessage());
+        distributedLog("Database connection error: " . $e->getMessage());
 
         echo "Failed to connect to MYSQL" . PHP_EOL;
         return false;
@@ -208,7 +209,7 @@ function doGetRatings($game_id)
 
 
     } catch (PDOException $e) {
-        error_log("Database connection error: " . $e->getMessage());
+        distributedLog("Database connection error: " . $e->getMessage());
 
         echo "Failed to connect to MYSQL" . PHP_EOL;
         return false;
@@ -264,7 +265,7 @@ function doGetThread($thread_id)
 
 
     } catch (PDOException $e) {
-        error_log("Database connection error: " . $e->getMessage());
+        distributedLog("Database connection error: " . $e->getMessage());
 
         echo "Failed to connect to MYSQL" . PHP_EOL;
         return false;
@@ -283,7 +284,7 @@ function doWriteThread($username, $category, $title, $body)
         $query = "INSERT INTO forum_threads (username, category, title, body) VALUES (?, ?, ?, ?)";
         $stmt = $pdo->prepare($query);
         $result = $stmt->execute([$username, $category, $title, $body]);
-        echo "The result of the query is: " . $result["IT490"] . PHP_EOL;
+        //echo "The result of the query is: " . $result["IT490"] . PHP_EOL;
         $thread_id = $pdo->lastInsertId();
         $return_result = [
             'success' => true,
@@ -292,7 +293,7 @@ function doWriteThread($username, $category, $title, $body)
         return $return_result;
 
     } catch (PDOException $e) {
-        error_log("Database connection error: " . $e->getMessage());
+        distributedLog("Database connection error: " . $e->getMessage());
 
         echo "Failed to connect to MYSQL" . PHP_EOL;
         return false;
@@ -310,7 +311,7 @@ function doWriteReply($username, $thread_id, $body)
         $query = "INSERT INTO forum_replies (username, thread_id, body) VALUES (?, ?, ?)";
         $stmt = $pdo->prepare($query);
         $result = $stmt->execute([$username, $thread_id, $body]);
-        echo "The result of the query is: " . $result["IT490"] . PHP_EOL;
+        //echo "The result of the query is: " . $result["IT490"] . PHP_EOL;
 
         //let's get the email to send a notification to
 
@@ -343,7 +344,7 @@ function doWriteReply($username, $thread_id, $body)
         return true;
 
     } catch (PDOException $e) {
-        error_log("Database connection error: " . $e->getMessage());
+        distributedLog("Database connection error: " . $e->getMessage());
 
         echo "Failed to connect to MYSQL" . PHP_EOL;
         return false;
@@ -359,12 +360,12 @@ function doAddWatchlist($username, $game_id)
         $query = "INSERT INTO watchlists (username, game_id) VALUES (?, ?)";
         $stmt = $pdo->prepare($query);
         $result = $stmt->execute([$username, $game_id]);
-        echo "The result of the query is: " . $result["IT490"] . PHP_EOL;
+        //echo "The result of the query is: " . $result["IT490"] . PHP_EOL;
 
         return true;
 
     } catch (PDOException $e) {
-        error_log("Database connection error: " . $e->getMessage());
+        distributedLog("Database connection error: " . $e->getMessage());
 
         echo "Failed to connect to MYSQL" . PHP_EOL;
         return false;
@@ -381,12 +382,12 @@ function doRemoveWatchlist($username, $game_id)
         $query = "DELETE FROM watchlists WHERE username = ? AND game_id = ?";
         $stmt = $pdo->prepare($query);
         $result = $stmt->execute([$username, $game_id]);
-        echo "The result of the query is: " . $result["IT490"] . PHP_EOL;
+        //echo "The result of the query is: " . $result["IT490"] . PHP_EOL;
 
         return true;
 
     } catch (PDOException $e) {
-        error_log("Database connection error: " . $e->getMessage());
+        distributedLog("Database connection error: " . $e->getMessage());
 
         echo "Failed to connect to MYSQL" . PHP_EOL;
         return false;
@@ -429,7 +430,7 @@ function doListThreads($search)
 
 
     } catch (PDOException $e) {
-        error_log("Database connection error: " . $e->getMessage());
+        distributedLog("Database connection error: " . $e->getMessage());
 
         echo "Failed to connect to MYSQL" . PHP_EOL;
         return false;
@@ -470,7 +471,7 @@ function doGetWatchlist($username)
 
 
     } catch (PDOException $e) {
-        error_log("Database connection error: " . $e->getMessage());
+        distributedLog("Database connection error: " . $e->getMessage());
 
         echo "Failed to connect to MYSQL" . PHP_EOL;
         return false;
@@ -487,13 +488,13 @@ function doUpdateEmailNotification($username, $email_notif)
         $query = "UPDATE users SET email_notif = ? WHERE username = ?;";
         $stmt = $pdo->prepare($query);
         $result = $stmt->execute([(int)$email_notif, $username]);
-        echo "The result of the query is: " . $result["IT490"] . PHP_EOL;
+        //echo "The result of the query is: " . $result["IT490"] . PHP_EOL;
         echo "Updated email notifs for user " . $username . " to " . $email_notif . PHP_EOL;
         echo "Updated email notif" . PHP_EOL;
         return true;
 
     } catch (PDOException $e) {
-        error_log("Database connection error: " . $e->getMessage());
+        distributedLog("Database connection error: " . $e->getMessage());
 
         echo "Failed to connect to MYSQL" . PHP_EOL;
         return false;
@@ -520,7 +521,7 @@ function doGetEmailNotification($username)
 
 
     } catch (PDOException $e) {
-        error_log("Database connection error: " . $e->getMessage());
+        distributedLog("Database connection error: " . $e->getMessage());
 
         echo "Failed to connect to MYSQL" . PHP_EOL;
         return false;
@@ -657,9 +658,8 @@ function requestProcessor($request)
 }
 
 $server = new rabbitMQServer("databaseServer.ini","databaseServer");
-
+distributedLog("Starting database server.");
 echo "databaseServer BEGIN".PHP_EOL;
-echo "sending test email".PHP_EOL;
 //below was just for testing
 //doMail("metallicminiboss@gmail.com", "Welcome to our awesome game site!", "this is a test email for me myself");
 $server->process_requests('requestProcessor');
