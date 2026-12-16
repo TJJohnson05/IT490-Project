@@ -143,6 +143,9 @@ function requestProcessor($request)
                 "message" => $e->getMessage()
             ];
         }
+	
+	case "get_recommendations":
+		return doGetRecommendations($request["username"]);
 
         default:
             echo "Unknown request type" . PHP_EOL;
@@ -191,6 +194,22 @@ function requestProcessor($request)
 
   return array("returnCode" => '0', 'message'=>"Server received request and processed");
 }
+
+function doGetRecommendations($username) {
+	$request = [
+		"type" => "get_games_for_recommendation",
+		"username" => $username
+	];
+
+	$response = sentDatabaseRequest($Request);
+
+	if (empty($response["game_list"])) {
+		return[];
+	}
+
+	return recommendGames($response["game_list"]);
+}
+
 
 //backend is listening for frontend requests 
 $server = new rabbitMQServer("testRabbitMQ.ini","testServer");
