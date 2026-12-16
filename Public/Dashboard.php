@@ -35,8 +35,6 @@ header("Cache-Control: no-store, private");
             );
             ?>!
         </h2>
-        <!--Recommendations system, deciced to add to dashboard cause it honestly didnt have nothin -->
-        <?php require __DIR__.'/../Partials/recommendations.php'; ?>
     </main>
 </body>
 </html>
