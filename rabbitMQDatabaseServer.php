@@ -628,7 +628,7 @@ function doGetGamesForRecommendation($username) {
     {
         $pdo = getDatabaseConnection();
         echo "Connected to MySQL db." . PHP_EOL;
-        $query = "SELECT * from game_ratings WHERE username = ?;";
+        $query = "SELECT * from game_ratings WHERE username = ? AND rating >= 3.0;";
         $stmt = $pdo->prepare($query);
         $exec = $stmt->execute([$username]);
         $result = $stmt->fetchAll(\PDO::FETCH_ASSOC);
