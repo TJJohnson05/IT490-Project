@@ -1,6 +1,11 @@
 <?php
 //Tyler look at IT202 repo 
 session_start();
+
+if (($_SESSION["logged_in"] ?? false) !== true) {
+    header("Location: login.php");
+    exit;
+}
 require_once __DIR__ . "/../rabbitMQLib.inc";
 
 $email = "";
@@ -46,7 +51,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
     //Rabbit mq stuff 
     if (!$hasError) {
-
         try {
             $client = new rabbitMQClient(
                 __DIR__ . "/../testRabbitMQDatabase.ini",
@@ -61,42 +65,75 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             ];
             $response = $client->send_request($request);
 
-            if ($response === true || $response === 1) {
+            //Check login response
+            if (!is_array($response) || ($response["login"] ?? null) !== true) {
 
-                //new session ID, session logged in, direct to dashboard
+                $message = "Invalid username/email or password.";
+                $messageType = "danger";
+
+            } elseif (in_array($response["2fa_enabled"] ?? null, [false, 0, "0"], true)) {
+
+                //New session ID, session logged in, direct to dashboard
                 session_regenerate_id(true);
                 unset($_SESSION["profile_details"], $_SESSION["profile_csrf"]);
                 $_SESSION["logged_in"] = true;
                 $_SESSION["login_name"] = $email;
 
-                //Distrubuted Logging implementation - Uses logging.ini
+                //Distributed Logging implementation - Uses logging.ini
                 try {
                     require_once __DIR__ . "/../distributed_log.php";
                     distributedLog("Login successful at " . date("c"));
                 } catch (Throwable $e) {
                     error_log("Distributed login log failed: " . $e->getMessage());
                 }
-                
+
                 header("Location: Dashboard.php");
                 exit;
-            
+
+            } elseif (in_array($response["2fa_enabled"] ?? null, [true, 1, "1"], true)
+                && is_string($response["2fa_token"] ?? null)
+                && trim($response["2fa_token"]) !== "") {
+
+                //temporary 2FA session
+                //going to db 
+                session_regenerate_id(true);
+
+                $_SESSION = ["pending_2fa" => [
+                    "name" => $email,
+                    "token" => $response["2fa_token"],
+                    "csrf" => bin2hex(random_bytes(32)),
+                ]];
+
+                //Distributed Logging - 2FA requested
+                try {
+                    require_once __DIR__ . "/../distributed_log.php";
+                    distributedLog("2FA verification requested at " . date("c"));
+                } catch (Throwable $e) {
+                    error_log("Distributed logging failed: " . $e->getMessage());
+                }
+
+                header("Location: verify_2fa.php");
+                exit;
+
             } else {
-            
-                $message = "Invalid username/email or password.";
+
+                $message = "Unable to start verification. Please try again.";
                 $messageType = "danger";
             }
+
         } catch (Throwable $e) {
+
             error_log("RabbitMQ login error: " . $e->getMessage());
-            $message = "Unable to contact the authentication serivce.";
+            $message = "Unable to contact the authentication service.";
             $messageType = "danger";
 
-            //sending the error to the distributed log
+            // Sending the error to the distributed log
             try {
                 require_once __DIR__ . "/../distributed_log.php";
                 distributedLog("Login error: " . $e->getMessage());
-            } catch (Throwable $e){
-                error_log("Distributed logging failed: " . $e->getMessage());
 
+            } catch (Throwable $e) {
+                error_log("Distributed logging failed: " . $e->getMessage());
             }
         }
     }
