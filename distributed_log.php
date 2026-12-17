@@ -2,7 +2,7 @@
 require_once('path.inc');
 require_once('get_host_info.inc');
 require_once('rabbitMQLib.inc');
-// These distributed logging checks are getting beyond annoying lamo -Tyler 
+
 // Sends a text message to be logged on fanout to all machines.
 function distributedLog($text)
 {
@@ -10,13 +10,13 @@ function distributedLog($text)
         __DIR__ . "/logging.ini",
         "loggingServer"
     );
+    $message =
         $client->send_request([
             "type" => "distributed_log",
             "text" => $text,
             "sender" => "frontend"
         ]);
- }
-
+}
 
 function writeLog($log)
 {
@@ -25,10 +25,10 @@ function writeLog($log)
     //$log['sender'] should be the sender
     //$log['text'] should be the text
     $file = "distributed_log.txt";
-    $write = $log["sender"] . ": " . $log["text"] . "\n";
+    date_default_timezone_set("America/New_York");
+    $write = $log["sender"] . ": " . $log["text"] . " " . date("Y-m-d H:i:s") . "\n";
     file_put_contents($file, $write, FILE_APPEND | LOCK_EX);
     //wrote this using the php documentation for file_put_contents, check that if necessary -Ethelyn
-
 }
 
 
