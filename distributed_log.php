@@ -14,7 +14,7 @@ function distributedLog($text)
         $client->send_request([
             "type" => "distributed_log",
             "text" => $text,
-            "sender" => "database"
+            "sender" => "frontend"
         ]);
 }
 
