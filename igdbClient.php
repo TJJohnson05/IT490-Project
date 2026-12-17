@@ -96,7 +96,7 @@ function recommendGames($gameIds){
 
 	$genres = implode(",", array_unique($genres));  // should remove duplicates if any 
 
-	return igdbRequest(
+	$recommendations = igdbRequest(
 		"fields id, name, rating, genres,cover.url;
 		where genres = ($genres) & rating >= 80 & id != ($ids);
 		limit 500;"
