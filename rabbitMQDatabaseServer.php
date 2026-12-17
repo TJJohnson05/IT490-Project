@@ -595,6 +595,29 @@ function doUpdateEmailNotification($username, $email_notif)
     }
 }
 
+function doUpdateTFA($username, $tfa_enabled)
+{
+    try
+    {
+        $pdo = getDatabaseConnection();
+        echo "Connected to MySQL db." . PHP_EOL;
+        $query = "UPDATE users SET 2fa_enabled = ? WHERE username = ?;";
+        $stmt = $pdo->prepare($query);
+        $result = $stmt->execute([(int)$tfa_enabled, $username]);
+        //echo "The result of the query is: " . $result["IT490"] . PHP_EOL;
+        echo "Updated 2fa enabled for user " . $username . " to " . $tfa_enabled . PHP_EOL;
+        echo "Updated 2fa enabled" . PHP_EOL;
+        return true;
+
+    } catch (PDOException $e) {
+        distributedLog("Database connection error: " . $e->getMessage());
+
+        echo "Failed to connect to MYSQL" . PHP_EOL;
+        return false;
+        //return false if not valid
+    }
+}
+
 function doGetEmailNotification($username)
 {
     try {
@@ -622,8 +645,35 @@ function doGetEmailNotification($username)
     }
 }
 
+function doGetTFA($username)
+{
+    try {
+        $pdo = getDatabaseConnection();
+        echo "Connected to MySQL db." . PHP_EOL;
+        echo "getting 2fa for "  . $username . PHP_EOL;
+        $game_names = [];
+        $query = "SELECT 2fa_enabled from users WHERE username = ?";
+        $stmt = $pdo->prepare($query);
+        $exec = $stmt->execute([$username]);
+        $result = $stmt->fetch(\PDO::FETCH_ASSOC);
+        $result_return = [
+            "success" => true,
+            "2fa" => $result['2fa_enabled']
+        ];
+        return($result_return);
+
+
+    } catch (PDOException $e) {
+        distributedLog("Database connection error: " . $e->getMessage());
+
+        echo "Failed to connect to MYSQL" . PHP_EOL;
+        return false;
+        //return false if not valid
+    }
+}
+
 function doGetGamesForRecommendation($username) {
-    echo "getting games for recommendation";
+    echo "getting games for recommendation" . PHP_EOL;
     try
     {
         $pdo = getDatabaseConnection();
@@ -635,9 +685,10 @@ function doGetGamesForRecommendation($username) {
         $game_list = [];
         foreach($result as $row)
         {
+            echo "We found review " . $row["game_id"] . PHP_EOL;
             $game_list[] = $row["game_id"];
         }
-
+        echo "returning games from recommendation " . PHP_EOL;
         $game_return = [
             "success" => true,
             "game_list" => $game_list,
@@ -735,7 +786,7 @@ function requestProcessor($request)
           return doGetWatchlist(
               $request["username"]
           );
-      case "get_user_liked_games":
+      case "get_games_for_recommendation":
           if (!isset($request["username"]))
           {
               return false;
@@ -765,6 +816,11 @@ function requestProcessor($request)
       case "update_email_notification":
           echo "receiving email notif update request" . PHP_EOL;
           return doUpdateEmailNotification($request['username'], $request['email_notif']);
+      case "get_2fa":
+          return doGetTFA($request['username']);
+      case "update_2fa":
+          echo "updating 2fa" . PHP_EOL;
+          return doUpdateTFA($request['username'], $request['two_factor_enabled']);
       case "validate_session":
           return false;
 
