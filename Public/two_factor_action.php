@@ -26,11 +26,10 @@ try {
     $result = forumRequest([
         'type' => 'update_2fa',
         'username' => $username,
-        'current_password' => $password,
         'two_factor_enabled' => $enabled
     ]);
     //simple check fr 
-    if (is_array($result) && ($result['success'] ?? false) === true) {
+    if ($result == true) {
         $_SESSION['factor_notice'] = $enabled ? 'Email verification enabled.' : 'Email verification disabled.';
         unset($_SESSION['forum_csrf']);
     } else {
