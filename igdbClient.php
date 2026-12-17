@@ -99,7 +99,7 @@ function recommendGames($gameIds){
 	return igdbRequest(
 		"fields id, name, rating, genres,cover.url;
 		where genres = ($genres) & rating >= 80 & id != ($ids);
-		limit 5;"
+		limit 500;"
 	);
 
 	if (is_string($recommendations)) {
