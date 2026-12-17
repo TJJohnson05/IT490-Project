@@ -10,6 +10,7 @@ WorkingDirectory=/home/jaidenoko/git/IT490/IT490-Project
 ExecStart=/usr/bin/php /home/jaidenoko/git/IT490/IT490-Project/distributedLogServer.php
 Restart=always
 RestartSec=5
+Environment=HOME=/home/jaidenoko
 
 [Install]
 WantedBy=multi-user.target
