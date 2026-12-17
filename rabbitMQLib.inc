@@ -118,10 +118,30 @@ class rabbitMQServer
 
 			$this->conn_queue = new AMQPQueue($channel);
 			$this->conn_queue->setName($this->queue);
-			$this->conn_queue->bind($exchange->getName(),$this->routing_key);
+			//Edited these two lines out below, was the original two to begin with, re add if Hot standybye does not work, or could just pull the same file from backend or frontend -Tyler
+			//$this->conn_queue->bind($exchange->getName(),$this->routing_key);
+            //$this->conn_queue->consume(array($this,'process_message'));
+			//Potential Changes for HOT Standbye 
 
-			$this->conn_queue->consume(array($this,'process_message'));
+				$handler = 'process_message';
 
+				if ($this->isStandbyQue()) {
+					$channel-> setPrefetchCount(1);
+					$this->conn_queue->setFlags(AMQP_DURABLE);
+					$this->conn_queue->setArgument(
+						'x-single-active-consumer'
+						true	
+					);
+					$this->conn_queue->declareQueue();
+					$handler = 'process_database_message';
+				}
+
+				$this->conn_queue->bind(
+					$exchange->getName(),
+					$this->routing_key
+				);
+				$this->conn_queue->consume([#this, $handler])
+				//Asked prof whether or not the single active consumer argument is used for hot standbye
 			// Loop as long as the channel has callbacks registered
 			while (count($channel->callbacks))
 			{

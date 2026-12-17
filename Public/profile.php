@@ -168,10 +168,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $factorEnabled = null;
 $factorNotice = $_SESSION['factor_notice'] ?? '';
 unset($_SESSION['factor_notice']);
+
+$_SESSION['watchlist_csrf'] ??= bin2hex(random_bytes(32));
+if (empty($username)) {
+    $watchlistError = 'Unable to identify the logged-in user.';
+} else {
+    try {
+        $dbClient = new rabbitMQClient(
+            __DIR__ . '/../testRabbitMQDatabase.ini',
+            'databaseServer'
+        );
+        //DB Request
+        $response = $dbClient->send_request([
+            'type' => 'get_2fa',
+            'username' => $username
+        ]);
+
+        if (is_array($response) && 
+            ($response['success'] ?? false) &&
+            isset($response['2fa'])) {
+                $factorEnabled = (bool)$response['2fa'];
+            }
+        
+    } catch (Throwable $e) {
+        error_log('2FA lookup failed: ' . $e->getMessage());
+        $watchlistError = '2FA service unavailable.';
+    }
+}
 try {
     $factor = forumRequest([
-        'type' => 'get_2fa',
-        'username' => forumUser()
+        'type' => 'update_2fa',
+        'username' => forumUser(),
+        '2fa' => $factorNotice
     ]);
     $flag = $factor['two_factor_enabled'] ?? null;
     if (($factor['success'] ?? false) === true && in_array($flag, [true, false, 1, 0, '1', '0'], true)) {
