@@ -201,15 +201,15 @@ function doGetRecommendations($username) {
 		"username" => $username
 	];
 
-	$response = sentDatabaseRequest($Request);
+	$response = sentDatabaseRequest($request);
 
 	if (empty($response["game_list"])) {
 		return[];
+		echo "No recommendations found";
 	}
 
 	return recommendGames($response["game_list"]);
 }
-
 
 //backend is listening for frontend requests 
 $server = new rabbitMQServer("testRabbitMQ.ini","testServer");

@@ -32,3 +32,6 @@ frontend: 2FA verification failed at 2026-12-16T23:20:33+00:00
 frontend: 2FA verification failed at 2026-12-16T23:20:41+00:00
 frontend: 2FA login successful at 2026-12-16T23:21:10+00:00
 database: Starting database server.
+frontend: 2FA verification requested at 2026-12-16T23:23:50+00:00
+frontend: 2FA verification failed at 2026-12-16T23:23:53+00:00
+frontend: 2FA login successful at 2026-12-16T23:24:13+00:00

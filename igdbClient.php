@@ -101,5 +101,17 @@ function recommendGames($gameIds){
 		where genres = ($genres) & rating >= 80 & id != ($ids);
 		limit 5;"
 	);
+
+	if (is_string($recommendations)) {
+		$recommendations = json_decode($recommendations,true);
+	}
+
+	if (empty($recommendations)) {
+		return [];
+	}
+
+	shuffle($recommendations); //randomize the recommendations
+
+	return array_slice($recommendations, 0, 5);
 }
 ?>
