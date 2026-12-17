@@ -195,19 +195,6 @@ if (empty($username)) {
         $watchlistError = '2FA service unavailable.';
     }
 }
-try {
-    $factor = forumRequest([
-        'type' => 'update_2fa',
-        'username' => forumUser(),
-        '2fa' => $factorNotice
-    ]);
-    $flag = $factor['two_factor_enabled'] ?? null;
-    if (($factor['success'] ?? false) === true && in_array($flag, [true, false, 1, 0, '1', '0'], true)) {
-        $factorEnabled = (bool)$flag;
-    }
-} catch (Throwable $e) {
-    error_log('Unable to load 2FA preference.');
-}
 ?>
 
 <!DOCTYPE html>
